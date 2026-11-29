@@ -211,3 +211,232 @@ pub fn promise_wait_test() {
     let Nil = x
   })
 }
+
+pub fn promise_resolve_finally_test() {
+  helper.watch_side_effects(fn() {
+    promise.resolve("Resolved value")
+    |> promise.finally(fn() {
+      helper.add_side_effect("Finally side effect")
+      "Finally value"
+    })
+    |> promise.tap(fn(x) {
+      assert "Resolved value" == x
+      assert array.from_list(["Finally side effect"])
+        == helper.read_side_effects()
+    })
+  })
+}
+
+pub fn promise_resolve_finally_finally_test() {
+  helper.watch_side_effects(fn() {
+    promise.resolve("Resolved value")
+    |> promise.finally(fn() {
+      helper.add_side_effect("Finally side effect")
+      "Finally value"
+    })
+    |> promise.finally(fn() {
+      helper.add_side_effect("Finally side effect 2")
+      "Finally value"
+    })
+    |> promise.tap(fn(x) {
+      assert "Resolved value" == x
+      assert array.from_list(["Finally side effect", "Finally side effect 2"])
+        == helper.read_side_effects()
+    })
+  })
+}
+
+pub fn promise_reject_finally_test() {
+  helper.watch_side_effects(fn() {
+    helper.promise_reject("Rejected value")
+    |> promise.finally(fn() {
+      helper.add_side_effect("Finally side effect")
+      "Finally value"
+    })
+    |> promise.tap(record_unexpected_tap)
+    |> promise.rescue(fn(x) {
+      assert "Rejected value" == helper.describe_exception(x)
+      assert array.from_list(["Finally side effect"])
+        == helper.read_side_effects()
+      "Rescued value"
+    })
+    |> promise.tap(assert_no_unexpected_tap)
+  })
+}
+
+pub fn promise_throw_finally_test() {
+  helper.watch_side_effects(fn() {
+    promise.new(fn(_resolve) { helper.throw_exception("Exception value") })
+    |> promise.finally(fn() {
+      helper.add_side_effect("Finally side effect")
+      "Finally value"
+    })
+    |> promise.tap(record_unexpected_tap)
+    |> promise.rescue(fn(x) {
+      assert "Exception value" == helper.describe_exception(x)
+      assert array.from_list(["Finally side effect"])
+        == helper.read_side_effects()
+      "Rescued value"
+    })
+    |> promise.tap(assert_no_unexpected_tap)
+  })
+}
+
+pub fn promise_resolve_finally_throw_test() {
+  helper.watch_side_effects(fn() {
+    promise.resolve("Resolved value")
+    |> promise.finally(fn() {
+      helper.add_side_effect("Finally side effect")
+      helper.throw_exception("Finally exception value")
+      "Finally value"
+    })
+    |> promise.tap(record_unexpected_tap)
+    |> promise.rescue(fn(x) {
+      assert "Finally exception value" == helper.describe_exception(x)
+      assert array.from_list(["Finally side effect"])
+        == helper.read_side_effects()
+      "Rescued value"
+    })
+    |> promise.tap(assert_no_unexpected_tap)
+  })
+}
+
+pub fn promise_resolve_finally_panic_test() {
+  helper.watch_side_effects(fn() {
+    promise.resolve("Resolved value")
+    |> promise.finally(fn() {
+      helper.add_side_effect("Finally side effect")
+      panic as "Finally panic"
+    })
+    |> promise.tap(record_unexpected_tap)
+    |> promise.rescue(fn(x) {
+      assert "Finally panic" == helper.describe_exception(x)
+      assert array.from_list(["Finally side effect"])
+        == helper.read_side_effects()
+      "Rescued value"
+    })
+    |> promise.tap(assert_no_unexpected_tap)
+  })
+}
+
+pub fn promise_resolve_finally_finally_panic_test() {
+  helper.watch_side_effects(fn() {
+    promise.resolve("Resolved value")
+    |> promise.finally(fn() {
+      helper.add_side_effect("Finally side effect")
+      panic as "Finally panic"
+    })
+    |> promise.finally(fn() { helper.add_side_effect("Finally side effect 2") })
+    |> promise.tap(record_unexpected_tap)
+    |> promise.rescue(fn(x) {
+      assert "Finally panic" == helper.describe_exception(x)
+      assert array.from_list(["Finally side effect", "Finally side effect 2"])
+        == helper.read_side_effects()
+      "Rescued value"
+    })
+    |> promise.tap(fn(x) {
+      assert "Rescued value" == x
+      assert array.from_list(["Finally side effect", "Finally side effect 2"])
+        == helper.read_side_effects()
+    })
+  })
+}
+
+pub fn promise_resolve_finally_reject_test() {
+  helper.watch_side_effects(fn() {
+    promise.resolve("Resolved value")
+    |> promise.finally(fn() {
+      helper.add_side_effect("Finally side effect")
+      helper.promise_reject("Finally rejected value")
+    })
+    |> promise.tap(record_unexpected_tap)
+    |> promise.rescue(fn(x) {
+      assert "Finally rejected value" == helper.describe_exception(x)
+      assert array.from_list(["Finally side effect"])
+        == helper.read_side_effects()
+      "Rescued value"
+    })
+    |> promise.tap(assert_no_unexpected_tap)
+  })
+}
+
+pub fn promise_reject_finally_reject_test() {
+  helper.watch_side_effects(fn() {
+    helper.promise_reject("Rejected value")
+    |> promise.finally(fn() {
+      helper.add_side_effect("Finally side effect")
+      helper.promise_reject("Finally rejected value")
+    })
+    |> promise.tap(record_unexpected_tap)
+    |> promise.rescue(fn(x) {
+      assert "Finally rejected value" == helper.describe_exception(x)
+      assert array.from_list(["Finally side effect"])
+        == helper.read_side_effects()
+      "Rescued value"
+    })
+    |> promise.tap(assert_no_unexpected_tap)
+  })
+}
+
+pub fn promise_reject_finally_throw_test() {
+  helper.watch_side_effects(fn() {
+    helper.promise_reject("Rejected value")
+    |> promise.finally(fn() {
+      helper.add_side_effect("Finally side effect")
+      helper.throw_exception("Finally exception value")
+    })
+    |> promise.tap(record_unexpected_tap)
+    |> promise.rescue(fn(x) {
+      assert "Finally exception value" == helper.describe_exception(x)
+      assert array.from_list(["Finally side effect"])
+        == helper.read_side_effects()
+      "Rescued value"
+    })
+    |> promise.tap(assert_no_unexpected_tap)
+  })
+}
+
+pub fn promise_throw_finally_reject_test() {
+  helper.watch_side_effects(fn() {
+    promise.new(fn(_resolve) { helper.throw_exception("Exception value") })
+    |> promise.finally(fn() {
+      helper.add_side_effect("Finally side effect")
+      helper.promise_reject("Finally rejected value")
+    })
+    |> promise.tap(record_unexpected_tap)
+    |> promise.rescue(fn(x) {
+      assert "Finally rejected value" == helper.describe_exception(x)
+      assert array.from_list(["Finally side effect"])
+        == helper.read_side_effects()
+      "Rescued value"
+    })
+    |> promise.tap(assert_no_unexpected_tap)
+  })
+}
+
+pub fn promise_throw_finally_throw_test() {
+  helper.watch_side_effects(fn() {
+    promise.new(fn(_resolve) { helper.throw_exception("Exception value") })
+    |> promise.finally(fn() {
+      helper.add_side_effect("Finally side effect")
+      helper.throw_exception("Finally exception value")
+    })
+    |> promise.tap(record_unexpected_tap)
+    |> promise.rescue(fn(x) {
+      assert "Finally exception value" == helper.describe_exception(x)
+      assert array.from_list(["Finally side effect"])
+        == helper.read_side_effects()
+      "Rescued value"
+    })
+    |> promise.tap(assert_no_unexpected_tap)
+  })
+}
+
+fn record_unexpected_tap(_) {
+  helper.add_side_effect("Tap does not run")
+}
+
+fn assert_no_unexpected_tap(x) {
+  assert "Rescued value" == x
+  assert array.from_list(["Finally side effect"]) == helper.read_side_effects()
+}

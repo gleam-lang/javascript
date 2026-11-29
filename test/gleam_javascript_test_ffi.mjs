@@ -31,3 +31,32 @@ export function type_of(value) {
       throw new globalThis.Error(`Unexpected typeof ${typeof value}`);
   }
 }
+
+var side_effects = []
+
+export function add_side_effect(str) {
+  side_effects.push(str)
+}
+
+export function read_side_effects() {
+  return side_effects
+}
+
+export function watch_side_effects(fn) {
+  side_effects = []
+  return fn().finally(() => {
+    side_effects = []
+  })
+}
+
+export function promise_reject(value) {
+  return Promise.reject(value)
+}
+
+export function throw_exception(message) {
+  throw message
+}
+
+export function describe_exception(error) {
+  return error instanceof Error ? error.message : String(error)
+}

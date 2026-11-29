@@ -78,6 +78,22 @@ pub fn tap(promise: Promise(a), callback: fn(a) -> b) -> Promise(a) {
   })
 }
 
+/// Run a function after the promise resolves or is rejected. The callback
+/// takes no argument and the value returned is discarded. Each call to
+/// `finally` runs its callback once. When chained, every callback runs in
+/// order and later callbacks still run if an earlier one throws.
+///
+/// This is the equivalent of the
+/// [`promise.finally`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/finally)
+/// JavaScript method and acts similarly to the `finally` block in JavaScript.
+///
+/// If the `finally` callback throws an exception, returns a rejected
+/// promise, or triggers a `panic`, the promise chain is rejected with
+/// the rejection reason and can be handled with `rescue`.
+///
+@external(javascript, "../../gleam_javascript_ffi.mjs", "promise_finally")
+pub fn finally(a: Promise(a), b: fn() -> b) -> Promise(a)
+
 /// Run a function on the value a promise resolves to, after it has resolved.
 ///
 /// The function is only called if the value is `Ok`, and the returned becomes
