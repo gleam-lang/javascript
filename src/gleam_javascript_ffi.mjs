@@ -81,6 +81,10 @@ export function then_await(promise, fn) {
   return promise.then((value) => fn(PromiseLayer.unwrap(value)));
 }
 
+export function promise_finally(promise, fn) {
+  return promise.finally(fn);
+}
+
 export function map_promise(promise, fn) {
   return promise.then((value) =>
     PromiseLayer.wrap(fn(PromiseLayer.unwrap(value))),
